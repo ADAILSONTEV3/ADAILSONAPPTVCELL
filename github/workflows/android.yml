@@ -9,28 +9,43 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Extrair projeto
         run: |
+          mkdir -p source
           unzip -q ADAILSON-CELL-TV-GitHub.zip -d source
+
+      - name: Verificar projeto
+        run: |
+          ls -la source/ADAILSON-CELL-TV
+          ls -la source/ADAILSON-CELL-TV/app
 
       - name: Compilar APK
         run: |
-          gradle -p source/ADAILSON-CELL-TV :app:assembleDebug
+          gradle -p source/ADAILSON-CELL-TV \
+            --no-daemon \
+            :app:assembleDebug
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: ADAILSON-CELL-TV-APK
           path: source/ADAILSON-CELL-TV/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
