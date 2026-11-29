@@ -3,9 +3,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "master" ]
-  pull_request:
-    branches: [ "main", "master" ]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -31,12 +29,21 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        working-directory: ADAILSON-CELL-TV
-        run: gradle --no-daemon :app:assembleDebug
+        shell: bash
+        run: |
+          PROJECT_DIR=$(dirname "$(find . -type f -name settings.gradle.kts -o -name settings.gradle | head -n 1)")
+
+          if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "." ]; then
+            PROJECT_DIR="."
+          fi
+
+          echo "Projeto encontrado em: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ADAILSON-CELL-TV-APK
-          path: ADAILSON-CELL-TV/app/build/outputs/apk/debug/app-debug.apk
+          path: '**/app/build/outputs/apk/debug/app-debug.apk'
           if-no-files-found: error
