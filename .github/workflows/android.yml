@@ -1,38 +1,20 @@
-
-- name: Localizar projeto e compilar APK
-  shell: bash
+- name: Extrair projeto Android
   run: |
-    echo "Estrutura de pastas:"
-    ls -la
-    find . -maxdepth 5 -type f \( \
+    mkdir -p projeto
+    ZIP=$(find . -maxdepth 2 -type f -name "*.zip" | head -n 1)
+
+    if [ -z "$ZIP" ]; then
+      echo "ERRO: Arquivo ZIP não encontrado!"
+      exit 1
+    fi
+
+    echo "Extraindo: $ZIP"
+    unzip -o "$ZIP" -d projeto
+
+    echo "Arquivos Gradle encontrados:"
+    find projeto -type f \( \
       -name "settings.gradle" -o \
       -name "settings.gradle.kts" -o \
       -name "build.gradle" -o \
       -name "build.gradle.kts" \
     \)
-
-    SETTINGS=$(find . -type f \( \
-      -name "settings.gradle" -o \
-      -name "settings.gradle.kts" \
-    \) | head -n 1)
-
-    if [ -n "$SETTINGS" ]; then
-      PROJECT_DIR=$(dirname "$SETTINGS")
-    else
-      BUILD=$(find . -type f \( \
-        -name "build.gradle" -o \
-        -name "build.gradle.kts" \
-      \) | head -n 1)
-
-      if [ -z "$BUILD" ]; then
-        echo "ERRO: Nenhum arquivo Gradle encontrado!"
-        exit 1
-      fi
-
-      PROJECT_DIR=$(dirname "$BUILD")
-    fi
-
-    echo "Projeto encontrado em: $PROJECT_DIR"
-    cd "$PROJECT_DIR"
-
-    gradle --no-daemon assembleDebug
