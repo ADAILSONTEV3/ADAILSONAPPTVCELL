@@ -1,0 +1,86 @@
+
+name: Android CI - ADAILSON CELL TV
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Instalar unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip
+
+      - name: Extrair projeto Android
+        shell: bash
+        run: |
+          mkdir -p source
+
+          echo "Procurando arquivos ZIP..."
+          find . -type f -iname "*.zip" \
+            -not -path "./source/*"
+
+          ZIP=$(find . -type f -iname "*.zip" \
+            -not -path "./source/*" | head -n 1)
+
+          if [ -z "$ZIP" ]; then
+            echo "ERRO: Nenhum ZIP encontrado!"
+            exit 1
+          fi
+
+          echo "Extraindo: $ZIP"
+          unzip -o "$ZIP" -d source
+
+      - name: Localizar projeto Gradle
+        shell: bash
+        run: |
+          SETTINGS=$(find source -type f \( \
+            -name "settings.gradle" -o \
+            -name "settings.gradle.kts" \
+          \) | head -n 1)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "ERRO: settings.gradle não encontrado!"
+            find source -maxdepth 6 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+          echo "Projeto encontrado: $PROJECT_DIR"
+
+      - name: Compilar APK Debug
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR"
+          gradle --no-daemon :app:assembleDebug
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ADAILSON-CELL-TV-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
